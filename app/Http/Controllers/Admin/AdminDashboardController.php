@@ -23,10 +23,16 @@ class AdminDashboardController extends Controller
             $tahun = $years[0];
         }
 
-        $hasil = HasilPerhitungan::with('alternatif.mahasiswa')
-            ->where('tahun', $tahun)
-            ->orderBy('ranking')
-            ->limit(10)
+        $topProdi = HasilPerhitungan::join('tb_alternatif', 'tb_hasil_perhitungan.id_alternatif', '=', 'tb_alternatif.id_alternatif')
+            ->join('tb_mahasiswa', 'tb_alternatif.nim', '=', 'tb_mahasiswa.nim')
+            ->select('tb_mahasiswa.prodi', \DB::raw('count(*) as total'))
+            ->where('tb_hasil_perhitungan.status', 'Penerima')
+            ->where('tb_hasil_perhitungan.tahun', $tahun)
+            ->whereNotNull('tb_mahasiswa.prodi')
+            ->where('tb_mahasiswa.prodi', '!=', '')
+            ->groupBy('tb_mahasiswa.prodi')
+            ->orderByDesc('total')
+            ->limit(5)
             ->get();
 
         $penerimaCount = HasilPerhitungan::where('status', 'Penerima')->where('tahun', $tahun)->count();
@@ -44,8 +50,8 @@ class AdminDashboardController extends Controller
             'tahun' => $tahun,
             'years' => $years,
             
-            'chartLabels' => $hasil->map(fn ($row) => $row->alternatif?->mahasiswa?->nama_mhs)->values(),
-            'chartValues' => $hasil->pluck('net_flow')->map(fn ($value) => (float) $value)->values(),
+            'topProdiLabels' => $topProdi->pluck('prodi')->values(),
+            'topProdiValues' => $topProdi->pluck('total')->values(),
 
             'distributionLabels' => ['Penerima', 'Bukan Penerima'],
             'distributionValues' => ($penerimaCount > 0 || $tidakPenerimaCount > 0) ? [$penerimaCount, $tidakPenerimaCount] : null,

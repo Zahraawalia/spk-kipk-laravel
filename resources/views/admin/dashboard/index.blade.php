@@ -76,9 +76,9 @@
 </div>
 
 <div class="card-spk">
-    <div class="card-header-spk">Visualisasi 10 Besar Hasil Perankingan (Net Flow)</div>
+    <div class="card-header-spk">Top 5 Program Studi Penerima KIP-K Terbanyak</div>
     <div class="card-body-spk">
-        @if(count($chartLabels) > 0)
+        @if(isset($topProdiLabels) && count($topProdiLabels) > 0)
             <canvas id="rankingChart" height="100"></canvas>
         @else
             <p class="text-muted text-center py-5">Data tidak tersedia</p>
@@ -89,14 +89,14 @@
 
 @push('scripts')
 <script>
-    @if(count($chartLabels) > 0)
+    @if(isset($topProdiLabels) && count($topProdiLabels) > 0)
     new Chart(document.getElementById('rankingChart'), {
         type: 'bar',
         data: {
-            labels: @json($chartLabels),
+            labels: @json($topProdiLabels),
             datasets: [{
-                label: 'Net Flow',
-                data: @json($chartValues),
+                label: 'Jumlah Penerima',
+                data: @json($topProdiValues),
                 backgroundColor: 'rgba(90, 129, 250, 0.7)',
                 borderColor: '#5A81FA',
                 borderWidth: 2,
@@ -109,7 +109,11 @@
                 legend: { display: false }
             },
             scales: {
-                y: { grid: { color: '#E6ECF4' }, beginAtZero: true },
+                y: { 
+                    grid: { color: '#E6ECF4' }, 
+                    beginAtZero: true,
+                    ticks: { stepSize: 1 }
+                },
                 x: { grid: { display: false } }
             }
         }
@@ -131,7 +135,18 @@
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: { position: 'bottom' }
+                legend: { position: 'bottom' },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const label = context.label || '';
+                            const value = context.raw || 0;
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                            return ` ${label}: ${value} (${percentage}%)`;
+                        }
+                    }
+                }
             },
             cutout: '70%'
         }
